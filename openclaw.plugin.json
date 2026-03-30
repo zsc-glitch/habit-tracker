@@ -1,0 +1,30 @@
+{
+  "id": "habit-tracker",
+  "name": "Habit Tracker",
+  "description": "习惯追踪器 - 记录习惯、追踪连续天数、养成好习惯",
+  "version": "1.0.0",
+  "author": "zsc-glitch",
+  "homepage": "https://github.com/zsc-glitch/habit-tracker",
+  "skills": ["./SKILL.md"],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "dataDir": {
+        "type": "string",
+        "description": "数据存储目录",
+        "default": "~/.habit-tracker"
+      },
+      "reminderEnabled": {
+        "type": "boolean",
+        "description": "启用提醒",
+        "default": false
+      },
+      "reminderTime": {
+        "type": "string",
+        "description": "提醒时间",
+        "default": "21:00"
+      }
+    },
+    "additionalProperties": false
+  }
+}
