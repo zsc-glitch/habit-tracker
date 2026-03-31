@@ -105,28 +105,29 @@ async function calculateStreak(dataDir, habitId) {
         const today = getTodayDate();
         const yesterday = getYesterdayDate();
         let hasRecentCheckin = false;
+        let inCurrentStreak = false;
         for (const date of dates) {
             const checkins = await loadCheckins(dataDir, date);
             const hasCheckin = checkins.some(c => c.habitId === habitId);
             if (hasCheckin) {
                 if (date === today || date === yesterday) {
                     hasRecentCheckin = true;
+                    inCurrentStreak = true;
+                    tempStreak = 1;
                 }
-                tempStreak++;
+                else if (inCurrentStreak) {
+                    tempStreak++;
+                }
                 if (tempStreak > longestStreak) {
                     longestStreak = tempStreak;
                 }
             }
             else {
-                // 断了，重置临时 streak
-                if (tempStreak > 0 && !hasRecentCheckin) {
-                    // 如果已经断开了，停止计算当前 streak
+                if (inCurrentStreak) {
                     break;
                 }
-                tempStreak = 0;
             }
         }
-        // 当前 streak 从今天/昨天开始计算
         if (hasRecentCheckin) {
             currentStreak = tempStreak;
         }
