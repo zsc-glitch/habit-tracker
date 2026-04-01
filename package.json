@@ -1,0 +1,46 @@
+{
+  "name": "@zsc-glitch/habit-tracker",
+  "version": "2.0.1",
+  "type": "module",
+  "description": "习惯追踪器 - 记录习惯、追踪连续天数、养成好习惯",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "openclaw",
+    "plugin",
+    "habit",
+    "tracker",
+    "streak",
+    "productivity"
+  ],
+  "author": "zsc-glitch",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zsc-glitch/habit-tracker.git"
+  },
+  "openclaw": {
+    "extensions": ["./dist/index.js"]
+  },
+  "files": [
+    "dist",
+    "openclaw.plugin.json",
+    "SKILL.md",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "openclaw": ">=2026.0.0",
+    "@sinclair/typebox": ">=0.34.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
