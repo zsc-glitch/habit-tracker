@@ -68,9 +68,9 @@ function getYesterdayDate(): string {
   return yesterday.toISOString().slice(0, 10);
 }
 
-// 生成习惯 ID
+// 生成习惯 ID（改进：时间戳 + 8位随机，防冲突）
 function generateId(): string {
-  return `habit-${Math.random().toString(36).slice(2, 6)}`;
+  return `habit-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 // 确保目录存在
@@ -92,9 +92,11 @@ async function readJsonFile<T>(filepath: string, defaultValue: T): Promise<T> {
   }
 }
 
-// 写入 JSON 文件
+// 写入 JSON 文件（原子写入：先写临时文件再 rename，防止崩溃损坏数据）
 async function writeJsonFile(filepath: string, data: unknown): Promise<void> {
-  await fs.writeFile(filepath, JSON.stringify(data, null, 2), "utf-8");
+  const tmp = filepath + ".tmp";
+  await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf-8");
+  await fs.rename(tmp, filepath);
 }
 
 // 获取习惯文件路径
@@ -614,11 +616,16 @@ export default definePluginEntry({
           const deleted = habits.splice(index, 1)[0];
           await saveHabits(dataDir, habits);
           
+          // 同步清理 stats 数据
+          const stats = await loadStats(dataDir);
+          delete stats[deleted.id];
+          await saveStats(dataDir, stats);
+          
           return {
             content: [
               {
                 type: "text",
-                text: `🗑️ 已删除习惯 ${deleted.emoji} **${deleted.name}**\n\n历史打卡记录已保留`,
+                text: `🗑️ 已删除习惯 ${deleted.emoji} **${deleted.name}**\n\n历史打卡记录已保留，统计数据已清理`,
               },
             ],
             details: { deleted: deleted.id },
