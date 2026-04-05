@@ -21,9 +21,9 @@ function getYesterdayDate() {
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
     return yesterday.toISOString().slice(0, 10);
 }
-// 生成习惯 ID
+// 生成习惯 ID（改进：时间戳 + 8位随机，防冲突）
 function generateId() {
-    return `habit-${Math.random().toString(36).slice(2, 6)}`;
+    return `habit-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 // 确保目录存在
 async function ensureDir(dir) {
@@ -44,9 +44,11 @@ async function readJsonFile(filepath, defaultValue) {
         return defaultValue;
     }
 }
-// 写入 JSON 文件
+// 写入 JSON 文件（原子写入：先写临时文件再 rename，防止崩溃损坏数据）
 async function writeJsonFile(filepath, data) {
-    await fs.writeFile(filepath, JSON.stringify(data, null, 2), "utf-8");
+    const tmp = filepath + ".tmp";
+    await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf-8");
+    await fs.rename(tmp, filepath);
 }
 // 获取习惯文件路径
 function getHabitsFilePath(dataDir) {
@@ -105,29 +107,28 @@ async function calculateStreak(dataDir, habitId) {
         const today = getTodayDate();
         const yesterday = getYesterdayDate();
         let hasRecentCheckin = false;
-        let inCurrentStreak = false;
         for (const date of dates) {
             const checkins = await loadCheckins(dataDir, date);
             const hasCheckin = checkins.some(c => c.habitId === habitId);
             if (hasCheckin) {
                 if (date === today || date === yesterday) {
                     hasRecentCheckin = true;
-                    inCurrentStreak = true;
-                    tempStreak = 1;
                 }
-                else if (inCurrentStreak) {
-                    tempStreak++;
-                }
+                tempStreak++;
                 if (tempStreak > longestStreak) {
                     longestStreak = tempStreak;
                 }
             }
             else {
-                if (inCurrentStreak) {
+                // 断了，重置临时 streak
+                if (tempStreak > 0 && !hasRecentCheckin) {
+                    // 如果已经断开了，停止计算当前 streak
                     break;
                 }
+                tempStreak = 0;
             }
         }
+        // 当前 streak 从今天/昨天开始计算
         if (hasRecentCheckin) {
             currentStreak = tempStreak;
         }
@@ -514,11 +515,15 @@ export default definePluginEntry({
                     }
                     const deleted = habits.splice(index, 1)[0];
                     await saveHabits(dataDir, habits);
+                    // 同步清理 stats 数据
+                    const stats = await loadStats(dataDir);
+                    delete stats[deleted.id];
+                    await saveStats(dataDir, stats);
                     return {
                         content: [
                             {
                                 type: "text",
-                                text: `🗑️ 已删除习惯 ${deleted.emoji} **${deleted.name}**\n\n历史打卡记录已保留`,
+                                text: `🗑️ 已删除习惯 ${deleted.emoji} **${deleted.name}**\n\n历史打卡记录已保留，统计数据已清理`,
                             },
                         ],
                         details: { deleted: deleted.id },
